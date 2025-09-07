@@ -1,27 +1,28 @@
+import { db } from '../db';
+import { transactionsTable } from '../db/schema';
 import { type Transaction } from '../schema';
+import { eq, desc } from 'drizzle-orm';
 
-export async function listTransactions(): Promise<Transaction[]> {
-    // This is a placeholder declaration! Real code should be implemented here.
-    // The goal of this handler is to fetch user's transaction history
-    // Should get all deposit/withdrawal transactions for authenticated user
-    return Promise.resolve([
-        {
-            id: 1,
-            user_id: 1,
-            type: 'DEPOSIT',
-            amount: 1000.00,
-            status: 'SUCCESS',
-            ref: 'DEP_001',
-            created_at: new Date(Date.now() - 86400000) // Yesterday
-        },
-        {
-            id: 2,
-            user_id: 1,
-            type: 'WITHDRAWAL',
-            amount: 100.00,
-            status: 'PENDING',
-            ref: 'WITH_001',
-            created_at: new Date()
-        }
-    ] as Transaction[]);
-}
+export const listTransactions = async (): Promise<Transaction[]> => {
+  try {
+    // In a real implementation, userId would come from authentication context
+    // For now, using a mock user ID for demonstration
+    const userId = 1;
+
+    // Query transactions for the user, ordered by most recent first
+    const results = await db.select()
+      .from(transactionsTable)
+      .where(eq(transactionsTable.user_id, userId))
+      .orderBy(desc(transactionsTable.created_at))
+      .execute();
+
+    // Convert numeric fields back to numbers before returning
+    return results.map(transaction => ({
+      ...transaction,
+      amount: parseFloat(transaction.amount) // Convert string back to number
+    }));
+  } catch (error) {
+    console.error('Transaction listing failed:', error);
+    throw error;
+  }
+};

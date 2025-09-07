@@ -1,13 +1,33 @@
+import { db } from '../db';
+import { signalsTable } from '../db/schema';
 import { type GetSignalInput, type Signal } from '../schema';
+import { eq } from 'drizzle-orm';
 
-export async function getSignal(input: GetSignalInput): Promise<Signal | null> {
-    // This is a placeholder declaration! Real code should be implemented here.
-    // The goal of this handler is to fetch signal strength for a specific asset
-    // Should return signal data for the requested asset symbol
-    return Promise.resolve({
-        id: 1,
-        asset_symbol: input.asset_symbol,
-        strength: Math.floor(Math.random() * 101), // Mock random strength 0-100
-        updated_at: new Date()
-    } as Signal);
-}
+export const getSignal = async (input: GetSignalInput): Promise<Signal | null> => {
+  try {
+    // Query signal by asset symbol
+    const results = await db.select()
+      .from(signalsTable)
+      .where(eq(signalsTable.asset_symbol, input.asset_symbol))
+      .limit(1)
+      .execute();
+
+    // Return null if no signal found
+    if (results.length === 0) {
+      return null;
+    }
+
+    const signal = results[0];
+    
+    // Return signal with proper type conversion
+    return {
+      id: signal.id,
+      asset_symbol: signal.asset_symbol,
+      strength: signal.strength,
+      updated_at: signal.updated_at
+    };
+  } catch (error) {
+    console.error('Signal retrieval failed:', error);
+    throw error;
+  }
+};
